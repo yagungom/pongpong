@@ -1,0 +1,16 @@
+{
+  "name": "퐁퐁! 풍선 띄우기",
+  "short_name": "퐁퐁 풍선",
+  "description": "커다란 풍선을 온 가족이 손으로 톡톡 쳐서 안 떨어지게 띄워요",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#5ec2ff",
+  "theme_color": "#5ec2ff",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

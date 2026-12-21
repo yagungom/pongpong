@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#5ec2ff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="퐁퐁 풍선">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="커다란 풍선을 온 가족이 손으로 톡톡 쳐서 안 떨어지게 띄워요. 열 번마다 풍선이 커지거나 하나 더! TV·노트북 카메라 또는 폰으로 하는 협동 놀이">
+  <title>퐁퐁! 풍선 띄우기</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/fx.css">
+  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/fx.js"></script>
+  <!-- 방문 통계 (Vercel Web Analytics: 쿠키 없음, 같은 도메인에서만 불러옴) -->
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-screen="title">
+  <div id="stage">
+    <canvas id="game" aria-label="게임 화면"></canvas>
+
+    <div id="ui">
+      <!-- 첫 화면 -->
+      <section id="scr-title" class="screen passthrough">
+        <div class="title-corner">
+          <button type="button" class="btn btn-sm" data-portal aria-label="게임 목록" title="게임 목록">🏠</button>
+          <button type="button" class="btn btn-sm" id="btn-help" aria-label="하는 법">❓<span class="t"> 하는 법</span></button>
+          <button type="button" class="btn btn-sm" id="btn-settings" aria-label="설정">⚙️<span class="t"> 설정</span></button>
+          <button type="button" class="btn btn-sm fs-btn" data-fs aria-label="전체화면">⛶</button>
+        </div>
+        <div class="title-main">
+          <h1 class="logo" aria-label="퐁퐁! 풍선 띄우기">
+            <span class="pong"><span class="ch c1">퐁</span><span class="ch c2">퐁</span><span class="ch c3">!</span></span>
+            <span class="sub">풍선 띄우기</span>
+          </h1>
+          <p class="tagline" data-rotate="열 번마다 풍선이 *하나 더!*|떨어지면 *펑!* 다 같이 지켜요|아기 자리는 떨어져도 *통!*">온 가족이 <b>톡톡</b> 쳐서 안 떨어지게</p>
+          <div class="pick">
+            <button type="button" class="btn btn-mode btn-cam" id="btn-cam">
+              <span class="m-big">카메라로</span><span class="m-small">TV·노트북 앞에서 손으로 쳐 올려요 · 1~4명</span>
+            </button>
+            <button type="button" class="btn btn-mode btn-phone" id="btn-phone">
+              <span class="m-big">폰으로</span><span class="m-small">떨어지는 풍선을 톡 눌러요</span>
+            </button>
+          </div>
+          <p class="best" id="best-line"></p>
+        </div>
+      </section>
+
+      <!-- 카메라: 몇 명? -->
+      <section id="scr-setup" class="screen dim">
+        <div class="card center-card">
+          <h2>몇 명이 같이 해요?</h2>
+          <div class="seg" id="count-row" role="radiogroup" aria-label="사람 수">
+            <button type="button" class="seg-btn" data-n="1" role="radio">1명</button>
+            <button type="button" class="seg-btn" data-n="2" role="radio">2명</button>
+            <button type="button" class="seg-btn" data-n="3" role="radio">3명</button>
+            <button type="button" class="seg-btn" data-n="4" role="radio">4명</button>
+          </div>
+          <p class="muted">바닥에 사람 수만큼 자리가 생겨요. 아이 자리를 누르면 그 자리 풍선은 천천히 떨어지고, 바닥에 닿아도 통! 튀어 올라요.</p>
+          <div class="seats" id="seats"></div>
+          <div class="row">
+            <button type="button" class="btn" data-back>뒤로</button>
+            <button type="button" class="btn btn-primary btn-big" id="btn-camon">카메라 켜기</button>
+          </div>
+          <p class="privacy">🔒 카메라 화면은 이 기기 안에서만 쓰고, 어디에도 저장하거나 보내지 않아요</p>
+        </div>
+      </section>
+
+      <!-- 폰: 일반 / 아기 -->
+      <section id="scr-phone" class="screen dim">
+        <div class="card center-card">
+          <h2>누가 해요?</h2>
+          <div class="seg seg-col" id="kid-row" role="radiogroup" aria-label="난이도">
+            <button type="button" class="seg-btn" data-kid="0" role="radio"><b>일반</b><small>하트 세 개, 다 떨어지면 끝</small></button>
+            <button type="button" class="seg-btn" data-kid="1" role="radio"><b>아기</b><small>천천히 떨어지고, 바닥에 닿아도 통!</small></button>
+          </div>
+          <div class="row">
+            <button type="button" class="btn" data-back>뒤로</button>
+            <button type="button" class="btn btn-primary btn-big" id="btn-phone-go">시작!</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 카메라 준비 -->
+      <section id="scr-lobby" class="screen passthrough">
+        <div class="lobby-top">
+          <p class="lobby-msg" id="lobby-msg">자기 색 자리에 서요</p>
+          <p class="lobby-sub" id="lobby-sub">풍선을 쳐 보며 연습해요 · <b>두 손 번쩍</b> 들면 시작!</p>
+        </div>
+        <div class="lobby-btns">
+          <button type="button" class="btn" id="btn-lobby-back">뒤로</button>
+          <button type="button" class="btn" id="btn-flip">카메라 바꾸기</button>
+          <button type="button" class="btn btn-primary" id="btn-lobby-go">시작!</button>
+        </div>
+      </section>
+
+      <section id="scr-play" class="screen passthrough">
+        <div class="corner-controls">
+          <button type="button" class="btn btn-round" id="btn-pause" title="잠깐 멈춤" aria-label="잠깐 멈춤">II</button>
+        </div>
+      </section>
+
+      <section id="scr-pause" class="screen dim">
+        <div class="card center-card">
+          <h2>잠깐 쉬어요</h2>
+          <p class="muted">풍선은 그 자리에서 기다려요</p>
+          <div class="col">
+            <button type="button" class="btn btn-primary btn-big" id="btn-resume">계속하기</button>
+            <button type="button" class="btn" id="btn-finish">그만하고 결과 보기</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 결과 -->
+      <section id="scr-result" class="screen dim">
+        <div class="card center-card result-card">
+          <p class="r-label">다 같이 친 횟수</p>
+          <p class="r-big"><span id="r-hits" data-countup>0</span><span class="r-unit">번</span></p>
+          <p class="r-msg" id="r-msg"></p>
+          <div class="r-stats">
+            <div><span class="k">쉬지 않고 이어서</span><span class="v" id="r-combo"></span></div>
+            <div><span class="k">지금까지 최고</span><span class="v" id="r-best"></span></div>
+            <div><span class="k">한 시간</span><span class="v" id="r-time"></span></div>
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-primary btn-big" id="btn-again">한 번 더!</button>
+          </div>
+          <div class="row">
+            <button type="button" class="btn" id="btn-home">처음으로</button>
+            <button type="button" class="btn" data-portal>🏠 게임 목록</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 하는 법 -->
+      <section id="scr-help" class="screen dim">
+        <div class="card center-card help-card">
+          <h2>이렇게 놀아요</h2>
+          <ol class="help">
+            <li><b>풍선을 쳐 올려요.</b> 카메라는 손으로 톡, 폰은 풍선을 톡 눌러요. 세게 휘두를수록 높이 올라가요.</li>
+            <li><b>바닥에 닿으면 펑!</b> 하트가 하나 줄어요. 하트 세 개가 다 없어지면 끝이에요.</li>
+            <li><b>열 번마다</b> 풍선이 하나 더 생기거나 커져요. 다 같이 몇 번까지 갈 수 있을까요?</li>
+            <li><b>아이 자리</b> 위의 풍선은 천천히 떨어지고, 바닥에 닿아도 통! 다시 올라와요.</li>
+            <li><b>자기 자리</b>에서만 해요. 옆 사람과 너무 가까우면 화면이 알려 줘요. 앞에 부딪힐 물건은 치워 주세요.</li>
+          </ol>
+          <button type="button" class="btn btn-primary btn-big" data-close>알겠어요</button>
+        </div>
+      </section>
+
+      <!-- 설정 -->
+      <section id="scr-settings" class="screen dim">
+        <div class="card center-card">
+          <h2>설정</h2>
+          <label class="tog"><input type="checkbox" id="set-video"><span>카메라에 내 모습 보이기</span></label>
+          <label class="tog"><input type="checkbox" id="set-sound"><span>효과음</span></label>
+          <label class="tog"><input type="checkbox" id="set-voice"><span>말소리 (기기 음성)</span></label>
+          <button type="button" class="btn btn-primary btn-big" data-close>닫기</button>
+        </div>
+      </section>
+
+      <!-- 알림 (카메라 오류 등) -->
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    </div>
+  </div>
+</body>
+</html>
