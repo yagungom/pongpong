@@ -1,10 +1,12 @@
-# Codex 작업 지시 — 퐁퐁! 풍선 띄우기 그림 3장
+# 그림 작업 지시 (ChatGPT·Codex) — 퐁퐁! 풍선 띄우기 그림 3장
 
-VS Code의 Codex에게 "docs/CODEX.md 대로 해 줘"라고 하면 됩니다.
+ChatGPT(GitHub 연결)나 Codex에게 아래 한 줄만 붙여넣으면 됩니다.
+
+> GitHub yagungom/pongpong 저장소의 docs/CODEX.md 를 읽고 그대로 해 줘. 그림 3장을 그려서 저장소에 올려 줘.
 
 ## 할 일
 
-`docs/PROMPTS.md` 에 있는 그림 3장을 **Codex 자체 이미지 생성 기능**(ChatGPT 구독, API 키 없이)으로 그려서, 적힌 경로에 저장하고 GitHub에 올린다.
+`docs/PROMPTS.md` 에 있는 그림 3장을 **ChatGPT·Codex 자체 이미지 생성 기능**(ChatGPT 구독, API 키 없이)으로 그려서, 적힌 경로에 저장하고 GitHub에 올린다.
 
 ## 순서
 
@@ -23,15 +25,16 @@ VS Code의 Codex에게 "docs/CODEX.md 대로 해 줘"라고 하면 됩니다.
    - [ ] 1번: 풍선에 **얼굴·글자·끈 없음** (얼굴과 끈은 게임이 그려요), 아래에 작은 매듭만
    - [ ] 2번: 꽉 찬 그림, 아래 25%는 평평한 잔디밭(사람이 서는 곳), 가운데 위쪽은 비어 있는 하늘
    - [ ] 글자·숫자·로고·워터마크 없음, 실제 만화·게임 캐릭터나 상표와 안 닮음, 적십자(흰 바탕 빨간 십자) 없음
-5. 확인이 끝난 그림은 **PNG로** `docs/PROMPTS.md` 에 적힌 경로·이름 그대로 저장하고, 한 장마다 바로 커밋·push
+5. 확인이 끝난 그림은 **PNG로** `docs/PROMPTS.md` 에 적힌 경로·이름 그대로 저장하고 커밋한다
    - 커밋 메시지: `그림: assets/balloon/balloons.png` 처럼 파일 경로
-   - `git push origin main`
+   - `main` 에 바로 올릴 수 있으면 `git push origin main`
+   - 바로 못 올리는 환경(ChatGPT·Codex 클라우드)이면 새 브랜치에 3장을 모두 올리고 **PR 하나**를 연다 (제목: `그림 3장`). Claude가 확인하고 합쳐요
 6. 3장 모두 끝나면 결과를 남긴다: 만든 파일 목록, 그림마다 다시 그린 횟수, 마음에 안 드는 점이 남은 그림.
 
 ## 하지 말 것
 
 - 코드(`js/`, `css/`, `index.html`), `docs/PROMPTS.md`, 이 파일은 고치지 않는다. **그림 파일만 추가**
 - 그림을 webp로 바꾸거나 자르거나 줄이지 않는다 (나중에 Claude가 정리)
-- ChatGPT 웹 채팅창을 자동으로 조작하지 않는다 (OpenAI 약관 위반). Codex 자체 이미지 생성만 사용
+- 다른 프로그램으로 ChatGPT 웹 채팅창을 자동 조작하지 않는다 (OpenAI 약관 위반). ChatGPT·Codex 자체 이미지 생성만 사용
 - 이미 올라간 그림을 강제 푸시로 덮어쓰지 않는다. 다시 그리면 새 커밋으로 올린다
-- `main` 이 아닌 다른 브랜치에 올리지 않는다
+- 그림 말고 다른 파일이 바뀐 PR을 열지 않는다
