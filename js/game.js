@@ -634,8 +634,10 @@ export class Game {
     g.stroke();
     // 그림자 (바닥에 가까울수록 진하게)
     const near = clamp(1 - (this.floorY - b.y) / (this.H * 0.8), 0, 1);
-    g.fillStyle = `rgba(0,0,0,${0.08 + near * 0.18})`;
-    g.beginPath(); g.ellipse(b.x, this.floorY + 6, r * (0.5 + near * 0.5), r * 0.12, 0, 0, 6.283); g.fill();
+    if (this.state !== 'attract') {
+      g.fillStyle = `rgba(0,0,0,${0.08 + near * 0.18})`;
+      g.beginPath(); g.ellipse(b.x, this.floorY + 6, r * (0.5 + near * 0.5), r * 0.12, 0, 0, 6.283); g.fill();
+    }
     // 위험 표시: 바닥 가까이 오면 빨간 고리가 깜빡
     if (b.danger) {
       const pul = 0.5 + 0.5 * Math.sin(this.t * 20);
