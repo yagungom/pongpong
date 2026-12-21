@@ -4,7 +4,12 @@
 //  · 파일은 .webp 를 먼저 찾고 없으면 .png. 없는 그림은 그냥 코드 그림 (일부만 넣어도 됨)
 
 // 풍선 시트: ① 빨강 ② 노랑 ③ 파랑 ④ 초록 ⑤ 주황 ⑥ 비움 (game.js COLORS 순서와 같음)
-export const ART = { bg: null, balloons: null, version: 0 };
+// 모양 풍선 시트: ① 하트 ② 별 ③ 수박 ④ 물고기 ⑤ 구름 ⑥ 해님 (20번부터 섞여 나와요)
+// 효과 시트: ① 터진 풍선 조각 ② 반짝 별 ③ 펑! 구름 ④ 꽉 찬 하트 ⑤ 빈 하트 ⑥ 색종이 묶음
+// 손 시트: ①~④ 자리 색 손(빨강·파랑·노랑·초록) ⑤⑥ 비움
+// 배경 5장: 친 횟수 0·20·40·60·80번부터 바뀜 (game.js STAGES)
+export const BG_KEYS = ['morning', 'park', 'beach', 'sunset', 'night'];
+export const ART = { bg: {}, balloons: null, shapes: null, fx: null, gloves: null, version: 0 };
 
 function loadImg(base) {
   return new Promise((resolve) => {
@@ -77,8 +82,11 @@ async function sheet(path) {
 export async function loadArt(onChange) {
   const done = () => { ART.version++; onChange?.(); };
   const jobs = [
-    loadImg('assets/bg/park').then((img) => { if (img) { ART.bg = img; done(); } }),
+    ...BG_KEYS.map((k) => loadImg(`assets/bg/${k}`).then((img) => { if (img) { ART.bg[k] = img; done(); } })),
     sheet('assets/balloon/balloons').then((fr) => { if (fr) { ART.balloons = fr; done(); } }),
+    sheet('assets/balloon/shapes').then((fr) => { if (fr) { ART.shapes = fr; done(); } }),
+    sheet('assets/fx/fx').then((fr) => { if (fr) { ART.fx = fr; done(); } }),
+    sheet('assets/fx/gloves').then((fr) => { if (fr) { ART.gloves = fr; done(); } }),
   ];
   await Promise.all(jobs.map((p) => p.catch((e) => console.warn('그림 처리 실패', e))));
 }

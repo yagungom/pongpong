@@ -14,6 +14,15 @@ export const COLORS = [
   { body: '#ff8a2a', dark: '#d1520d', name: '주황' },
 ];
 export const MATS = ['#ff6b5a', '#3a9ef5', '#ffbf2e', '#43c46f'];
+// 장소: 친 횟수가 늘면 배경이 바뀜 (그림이 없으면 하늘 색만 바뀜)
+export const STAGES = [
+  { at: 0, key: 'morning', floor: ['#5cbf4f', '#4aa840'], name: '우리 집 뒷마당', sky: ['#5ec2ff', '#a9e2ff', '#e3f6ff'], hill: ['#9be27d', '#7fd067'] },
+  { at: 20, key: 'park', floor: ['#5cbf4f', '#4aa840'], name: '꽃 핀 공원', sky: ['#3fb0ff', '#9fdcff', '#f0fbff'], hill: ['#8bdc6a', '#62c255'] },
+  { at: 40, key: 'beach', floor: ['#f2d38a', '#e0bd6c'], name: '바닷가', sky: ['#33a8f0', '#8fd8ff', '#fff3c8'], hill: ['#ffe3a1', '#f5cf7d'] },
+  { at: 60, key: 'sunset', floor: ['#b7954f', '#9c7e3f'], name: '노을 언덕', sky: ['#ff9b6a', '#ffc58a', '#ffe9c2'], hill: ['#c9a25d', '#a98a4c'] },
+  { at: 80, key: 'night', floor: ['#2f5547', '#264639'], name: '별빛 축제', sky: ['#1d3a7a', '#3c5fa8', '#7a8fd0'], hill: ['#3f6a5a', '#2f5547'] },
+];
+export const stageAt = (hits) => { let i = 0; STAGES.forEach((s, k) => { if (hits >= s.at) i = k; }); return i; };
 const RULES = {
   lives: 3,
   every: 10,            // 열 번마다 풍선이 늘거나 커짐
@@ -78,6 +87,8 @@ export class Game {
     this.banner = null; this.warn = null;
     this.colorIdx = 0;
     this.playMs = 0;
+    this.stage = 0; this.prevStage = 0; this.stageT = 9;
+    this.poofs = [];
   }
 
   lobby() {
@@ -117,6 +128,8 @@ export class Game {
       x, y, vx: o.vx || 0, vy: o.vy || 0, r: this.R0 * this.size, c, ci,
       sq: 0, sqv: 0, tilt: 0, ph: Math.random() * 6.28, hitAt: -9, hitBy: new Map(),
       danger: false, warned: false, alive: true, born: this.t, practice: !!o.practice,
+      // 20번부터는 모양 풍선(하트·별·수박…)이 섞여 나와요 (그림이 있을 때만)
+      shape: !o.practice && this.hits >= 20 && ART.shapes && Math.random() < 0.5 ? pickShape() : -1,
       str: [], happy: 0,
     };
     for (let i = 0; i < 9; i++) b.str.push({ x, y: y + b.r * 1.12 + i * b.r * 0.16, px: x, py: y + b.r * 1.12 + i * b.r * 0.16 });
@@ -183,6 +196,8 @@ export class Game {
       sfx.level();
     }
     if (canGrow || canAdd) this.speed = Math.min(RULES.speedMax, this.speed * 1.02);
+    const st = stageAt(n);
+    if (st !== this.stage) { this.prevStage = this.stage; this.stage = st; this.stageT = 0; msg += ` ${STAGES[st].name}에 왔어요!`; say += ` ${STAGES[st].name}에 왔어요!`; }
     this.banner = { big: `${n}번!`, small: msg, t: 0 };
     this.flash = 0.35;
     for (let i = 0; i < 70; i++) this.confetti.push(this._confetto());
@@ -206,6 +221,7 @@ export class Game {
       this.parts.push({ x: b.x, y: b.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - this.H * 0.2, life: rand(0.5, 0.9), t: 0, kind: 'shard', c: b.c.body, s: rand(0.6, 1.3), r: rand(0, 6) });
     }
     this.texts.push({ x: b.x, y: this.floorY - b.r * 1.6, t: 0, s: '펑!', c: '#333', size: 0.08 });
+    (this.poofs ||= []).push({ x: b.x, y: b.y, r: b.r, t: 0 });
     this.onEvent('drop', { lives: this.lives });
     if (this.lives <= 0) {
       this.state = 'over'; this.overT = 0;
@@ -219,7 +235,7 @@ export class Game {
       if (this.state !== 'play') return;
       const i = this.balloons.indexOf(b);
       const nb = this._newBalloon(rand(this.W * 0.25, this.W * 0.75), -this.R0 * this.size * 1.5, { vy: this.H * 0.05 });
-      nb.c = b.c; nb.ci = b.ci; nb.sq = 0.2;
+      nb.sq = 0.2;
       if (i >= 0) this.balloons[i] = nb; else this.balloons.push(nb);
     }, RULES.respawnMs);
   }
@@ -456,6 +472,8 @@ export class Game {
     if (this.banner) { this.banner.t += dt; if (this.banner.t > 2.2) this.banner = null; }
     if (this.warn) { this.warn.t += dt; if (this.warn.t > 2.5) this.warn = null; }
     this.shake = Math.max(0, this.shake - dt);
+    this.stageT = (this.stageT || 0) + dt;
+    if (this.poofs) { for (const f of this.poofs) f.t += dt; this.poofs = this.poofs.filter((f) => f.t < 0.5); }
     this.flash = Math.max(0, this.flash - dt);
     this.countPop = Math.max(0, (this.countPop || 0) - dt * 3);
   }
@@ -473,6 +491,10 @@ export class Game {
       g.beginPath(); g.arc(r.x, r.y, 20 + k * H * 0.12, 0, 6.283); g.stroke();
     }
     for (const b of this.balloons) if (!b.popped) this._drawBalloon(g, b);
+    if (this.poofs && ART.fx?.[2]) for (const f of this.poofs) {
+      const k = f.t / 0.5, z = f.r * (2 + k * 1.5), im = ART.fx[2];
+      g.globalAlpha = 1 - k; g.drawImage(im.cv, f.x - z / 2, f.y - z / 2, z, z * im.h / im.w); g.globalAlpha = 1;
+    }
     this._drawParts(g);
     this._drawHands(g);
     for (const s of this.texts) {
@@ -497,13 +519,10 @@ export class Game {
     const W = this.W, H = this.H;
     const cam = this.camera;
     const video = this.input === 'camera' && cam?.ready && !cam.fake && this.showVideo && cam.video.videoWidth;
-    if (ART.bg) {
-      // Codex 그림 배경 (화면을 꽉 채우게 잘라서), 그 위로 구름 두어 개만 흘러감
-      const im = ART.bg, k = Math.max(W / im.naturalWidth, H / im.naturalHeight);
-      const dw = im.naturalWidth * k, dh = im.naturalHeight * k;
-      g.drawImage(im, (W - dw) / 2, H - dh, dw, dh);
-      for (const c of this.clouds.slice(0, 2)) this._cloud(g, c.x * W, c.y * H * 0.6, Math.min(W, H) * 0.045 * c.s);
-    } else this._drawSky(g);
+    // 장소가 바뀌면 1초 동안 스르르 바뀜
+    const cur = this.stage || 0, prev = this.prevStage || 0, fade = Math.min(1, (this.stageT ?? 9) / 1.2);
+    if (fade < 1 && prev !== cur) { this._drawPlace(g, prev); g.save(); g.globalAlpha = fade; this._drawPlace(g, cur); g.restore(); }
+    else this._drawPlace(g, cur);
     if (video) {
       // 내 모습: 카메라 화면을 거울처럼, 하늘빛을 살짝 덮어 풍선이 잘 보이게
       const vr = this._videoRect();
@@ -516,27 +535,47 @@ export class Game {
     }
   }
 
-  _drawSky(g) {
+  _drawPlace(g, i) {
+    const W = this.W, H = this.H, st = STAGES[i];
+    const im = ART.bg[st.key] || (this.state === 'attract' || this.state === 'idle' ? ART.bg.morning : null);
+    if (im) {
+      // 그림 배경 (화면을 꽉 채우게 잘라서), 그 위로 구름 두어 개만 흘러감
+      const k = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+      const dw = im.naturalWidth * k, dh = im.naturalHeight * k;
+      g.drawImage(im, (W - dw) / 2, H - dh, dw, dh);
+      if (st.key !== 'night') for (const c of this.clouds.slice(0, 2)) this._cloud(g, c.x * W, c.y * H * 0.6, Math.min(W, H) * 0.045 * c.s);
+    } else this._drawSky(g, st);
+  }
+
+  _drawSky(g, st = STAGES[0]) {
     const W = this.W, H = this.H;
     const sky = g.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#5ec2ff'); sky.addColorStop(0.6, '#a9e2ff'); sky.addColorStop(1, '#e3f6ff');
+    sky.addColorStop(0, st.sky[0]); sky.addColorStop(0.6, st.sky[1]); sky.addColorStop(1, st.sky[2]);
     g.fillStyle = sky; g.fillRect(0, 0, W, H);
     // 해 + 천천히 도는 햇살
     const sx = W * 0.86, sy = H * 0.14, sr = Math.min(W, H) * 0.07;
-    g.save(); g.translate(sx, sy); g.rotate(this.t * 0.12);
-    g.fillStyle = 'rgba(255,240,170,0.35)';
-    for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(sr * 1.2, -sr * 0.18); g.lineTo(sr * 2.6, 0); g.lineTo(sr * 1.2, sr * 0.18); g.fill(); }
-    g.restore();
-    g.fillStyle = '#ffe066'; g.beginPath(); g.arc(sx, sy, sr, 0, 6.283); g.fill();
+    const night = st.key === 'night';
+    if (!night) {
+      g.save(); g.translate(sx, sy); g.rotate(this.t * 0.12);
+      g.fillStyle = 'rgba(255,240,170,0.35)';
+      for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(sr * 1.2, -sr * 0.18); g.lineTo(sr * 2.6, 0); g.lineTo(sr * 1.2, sr * 0.18); g.fill(); }
+      g.restore();
+    }
+    g.fillStyle = night ? '#fff6d0' : st.key === 'sunset' ? '#ff7a45' : '#ffe066'; g.beginPath(); g.arc(sx, sy, sr, 0, 6.283); g.fill();
     g.fillStyle = '#fff3b0'; g.beginPath(); g.arc(sx - sr * 0.25, sy - sr * 0.25, sr * 0.45, 0, 6.283); g.fill();
     // 구름
-    for (const c of this.clouds) this._cloud(g, c.x * W, c.y * H, Math.min(W, H) * 0.06 * c.s);
+    if (!night) for (const c of this.clouds) this._cloud(g, c.x * W, c.y * H, Math.min(W, H) * 0.06 * c.s);
     // 언덕
-    g.fillStyle = '#9be27d';
+    if (st.key === 'night') {
+      g.fillStyle = '#fff8d0';
+      for (let i = 0; i < 40; i++) { const x = ((i * 137) % 100) / 100 * W, y = ((i * 71) % 60) / 100 * H; g.globalAlpha = 0.5 + 0.5 * Math.sin(this.t * 2 + i); g.beginPath(); g.arc(x, y, 1.5 + (i % 3), 0, 6.283); g.fill(); }
+      g.globalAlpha = 1;
+    }
+    g.fillStyle = st.hill[0];
     g.beginPath(); g.moveTo(0, H * 0.8);
     for (let x = 0; x <= W; x += W / 24) g.lineTo(x, H * 0.76 + Math.sin(x / W * 5 + 1) * H * 0.04);
     g.lineTo(W, H); g.lineTo(0, H); g.fill();
-    g.fillStyle = '#7fd067';
+    g.fillStyle = st.hill[1];
     g.beginPath(); g.moveTo(0, H * 0.86);
     for (let x = 0; x <= W; x += W / 24) g.lineTo(x, H * 0.84 + Math.sin(x / W * 7 + 3) * H * 0.03);
     g.lineTo(W, H); g.lineTo(0, H); g.fill();
@@ -575,8 +614,9 @@ export class Game {
       }
     } else {
       // 폰: 잔디 바닥
-      g.fillStyle = '#5cbf4f'; g.fillRect(0, fy, W, H - fy);
-      g.fillStyle = '#4aa840';
+      const fc = STAGES[this.stage || 0].floor;
+      g.fillStyle = fc[0]; g.fillRect(0, fy, W, H - fy);
+      g.fillStyle = fc[1];
       for (let x = 0; x < W; x += 14) { g.beginPath(); g.moveTo(x, fy + 2); g.lineTo(x + 5, fy - 9 - ((x * 7) % 6)); g.lineTo(x + 10, fy + 2); g.fill(); }
       if (this.allKid && this.state !== 'attract') this._text(g, '아기 모드: 떨어져도 통!', W / 2, fy + (H - fy) * 0.5, Math.min(H * 0.03, W * 0.05), '#fff', 'rgba(0,0,0,0.2)', 0.12);
     }
@@ -606,7 +646,15 @@ export class Game {
     g.translate(b.x, b.y); g.rotate(b.tilt);
     const sx = 1 + b.sq * 0.6, sy = 1 - b.sq * 0.6;
     g.scale(sx, sy);
-    const fr = ART.balloons?.[b.ci];
+    const shp = b.shape >= 0 ? ART.shapes?.[b.shape] : null;
+    const fr = shp || ART.balloons?.[b.ci];
+    if (shp) {
+      // 모양 풍선: 얼굴 없이 그림 그대로 (매듭까지 그림에 있음)
+      const w = r * 2.2, h = shp.h * (w / shp.w);
+      g.drawImage(shp.cv, -w / 2, -r * 1.12, w, h);
+      g.restore();
+      return;
+    }
     if (fr) {
       // Codex 그림 풍선: 몸통 폭 = 지름, 위쪽을 몸통 꼭대기에 맞춤 (매듭까지 그림에 있음)
       const w = r * 2.08, h = fr.h * (w / fr.w);
@@ -657,7 +705,9 @@ export class Game {
       const k = p.t / p.life;
       g.globalAlpha = 1 - k;
       g.fillStyle = p.c;
-      if (p.kind === 'star') star(g, p.x, p.y, this.H * 0.016 * p.s * (1 - k * 0.5));
+      if (p.kind === 'star' && ART.fx?.[1]) { const z = this.H * 0.04 * p.s * (1 - k * 0.5), f = ART.fx[1]; g.drawImage(f.cv, p.x - z / 2, p.y - z / 2, z, z * f.h / f.w); }
+      else if (p.kind === 'shard' && ART.fx?.[0]) { const z = this.H * 0.035 * p.s, f = ART.fx[0]; g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.drawImage(f.cv, -z / 2, -z / 2, z, z * f.h / f.w); g.restore(); }
+      else if (p.kind === 'star') star(g, p.x, p.y, this.H * 0.016 * p.s * (1 - k * 0.5));
       else if (p.kind === 'shard') { g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillRect(-this.H * 0.012 * p.s, -this.H * 0.006 * p.s, this.H * 0.024 * p.s, this.H * 0.012 * p.s); g.restore(); }
       else { g.beginPath(); g.arc(p.x, p.y, this.H * 0.01 * p.s * (1 + k), 0, 6.283); g.fill(); }
     }
@@ -670,6 +720,13 @@ export class Game {
       const c = MATS[h.zone % 4];
       const pop = h.hitAt && this.t - h.hitAt < 0.25 ? 1 + (0.25 - (this.t - h.hitAt)) * 1.6 : 1;
       g.globalAlpha = h.a;
+      const gl = ART.gloves?.[h.zone % 4];
+      if (gl) {
+        const z = h.r * 1.5 * pop;
+        g.drawImage(gl.cv, h.x - z / 2, h.y - z / 2, z, z * gl.h / gl.w);
+        g.globalAlpha = 1;
+        continue;
+      }
       g.fillStyle = 'rgba(255,255,255,0.9)';
       g.beginPath(); g.arc(h.x, h.y, h.r * 0.62 * pop, 0, 6.283); g.fill();
       g.strokeStyle = c; g.lineWidth = h.r * 0.2;
@@ -698,7 +755,11 @@ export class Game {
       }
       // 목숨 (하트)
       if (Number.isFinite(this.lives)) {
-        for (let i = 0; i < RULES.lives; i++) heart(g, u * 0.045 + i * u * 0.055, H * 0.075, u * 0.022, i < this.lives ? '#ff4b5c' : 'rgba(255,255,255,0.55)');
+        for (let i = 0; i < RULES.lives; i++) {
+          const f = ART.fx?.[i < this.lives ? 3 : 4], x = u * 0.045 + i * u * 0.055, y = H * 0.075;
+          if (f) { const z = u * 0.05; g.drawImage(f.cv, x - z / 2, y - z / 2, z, z * f.h / f.w); }
+          else heart(g, x, y, u * 0.022, i < this.lives ? '#ff4b5c' : 'rgba(255,255,255,0.55)');
+        }
       } else this._text(g, '떨어져도 통!', u * 0.11, H * 0.075, u * 0.022, '#fff', '#2c7a3f', 0.18);
     }
     if (this.state === 'count') {
@@ -747,6 +808,10 @@ export class Game {
   }
 }
 
+function pickShape() {
+  const n = (ART.shapes || []).map((f, i) => (f ? i : -1)).filter((i) => i >= 0);
+  return n.length ? n[(Math.random() * n.length) | 0] : -1;
+}
 function segDist(px, py, ax, ay, bx, by) {
   const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
   let t = l ? ((px - ax) * dx + (py - ay) * dy) / l : 0;
