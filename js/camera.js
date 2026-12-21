@@ -46,7 +46,8 @@ export class Camera {
 
   _initWorker() {
     return new Promise((resolve, reject) => {
-      this.worker = new Worker(new URL('./pose-worker.js', import.meta.url), { type: 'module' });
+      // 보통(classic) 워커: MediaPipe 가 안에서 importScripts 를 써서 module 워커에서는 안 돌아요
+      this.worker = new Worker(new URL('./pose-worker.js', import.meta.url));
       this.busy = false;
       this.worker.onmessage = (e) => {
         const m = e.data;
