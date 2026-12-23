@@ -1,10 +1,11 @@
 // 퐁퐁! 풍선 띄우기 — 화면 흐름 (첫 화면 → 사람 수 → 카메라 준비 → 3·2·1 → 놀기 → 결과)
-import { Game } from './game.js';
+import { Game, STAGES } from './game.js';
 import { Camera } from './camera.js';
 import { unlockAudio, sound, sfx } from './audio.js';
 import { speech } from './speech.js';
 import * as fs from './fullscreen.js';
 import { loadArt } from './sprites.js';
+import { stagePicker } from './stage-pick.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -52,6 +53,14 @@ $('#btn-settings').addEventListener('click', () => { back = screen; renderSettin
 for (const b of $$('[data-close]')) b.addEventListener('click', () => show(back));
 for (const b of $$('[data-back]')) b.addEventListener('click', () => show('title'));
 
+// ───────── 시작 배경 (카메라·폰 팝업에 하나씩) ─────────
+let place = 0;
+const pickers = ['#stage-pick', '#stage-pick-phone'].map((id) => stagePicker($(id), STAGES.map((s) => ({ name: s.name, img: `assets/bg/${s.key}.webp` })), {
+  title: '어느 배경부터 할까요?', onPick: (i) => { place = i; renderPlace(); },
+}));
+function renderPlace() { for (const p of pickers) p.render(place, '배경만 달라요. 스무 번 칠 때마다 바뀌어요'); }
+renderPlace();
+
 // ───────── 카메라: 몇 명 + 아이 자리 ─────────
 function renderSetup() {
   for (const b of $$('#count-row .seg-btn')) b.setAttribute('aria-checked', String(+b.dataset.n === people));
@@ -72,7 +81,7 @@ for (const b of $$('#count-row .seg-btn')) b.addEventListener('click', () => { p
 
 $('#btn-camon').addEventListener('click', async () => {
   const zones = seats.slice(0, people).map((kid) => ({ kid }));
-  game.setup({ input: 'camera', zones });
+  game.setup({ input: 'camera', zones, place });
   show('lobby');
   setLobbyMsg('카메라 켜는 중…');
   try {
@@ -104,7 +113,7 @@ function renderPhone() {
 }
 for (const b of $$('#kid-row .seg-btn')) b.addEventListener('click', () => { phoneKid = b.dataset.kid === '1'; store.set('phoneKid', phoneKid); renderPhone(); });
 $('#btn-phone-go').addEventListener('click', () => {
-  game.setup({ input: 'touch', zones: [{ kid: phoneKid }] });
+  game.setup({ input: 'touch', zones: [{ kid: phoneKid }], place });
   startPlay();
 });
 
@@ -150,8 +159,8 @@ function finish(st) {
 }
 
 $('#btn-again').addEventListener('click', () => {
-  if (game.input === 'camera') { game.setup({ input: 'camera', zones: game.zones }); show('lobby'); game.lobby(); setLobbyMsg(''); }
-  else { game.setup({ input: 'touch', zones: game.zones }); startPlay(); }
+  if (game.input === 'camera') { game.setup({ input: 'camera', zones: game.zones, place }); show('lobby'); game.lobby(); setLobbyMsg(''); }
+  else { game.setup({ input: 'touch', zones: game.zones, place }); startPlay(); }
 });
 $('#btn-home').addEventListener('click', () => toTitle());
 
