@@ -16,7 +16,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="css/stage-pick.css">
+  <link rel="stylesheet" href="css/bg-pick.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/fx.css">
   <script type="module" src="js/main.js"></script>
@@ -59,22 +59,17 @@
       <section id="scr-setup" class="screen dim">
         <div class="card center-card">
           <h2>몇 명이 같이 해요?</h2>
-          <div class="setup-cols">
-            <div class="setup-side">
-              <div class="seg" id="count-row" role="radiogroup" aria-label="사람 수">
-                <button type="button" class="seg-btn" data-n="1" role="radio">1명</button>
-                <button type="button" class="seg-btn" data-n="2" role="radio">2명</button>
-                <button type="button" class="seg-btn" data-n="3" role="radio">3명</button>
-                <button type="button" class="seg-btn" data-n="4" role="radio">4명</button>
-              </div>
-              <p class="muted">바닥에 사람 수만큼 자리가 생겨요. 아이 자리를 누르면 그 자리 풍선은 천천히 떨어지고, 바닥에 닿아도 통! 튀어 올라요.</p>
-              <div class="seats" id="seats"></div>
-            </div>
-            <div id="stage-pick"></div>
+          <div class="seg" id="count-row" role="radiogroup" aria-label="사람 수">
+            <button type="button" class="seg-btn" data-n="1" role="radio">1명</button>
+            <button type="button" class="seg-btn" data-n="2" role="radio">2명</button>
+            <button type="button" class="seg-btn" data-n="3" role="radio">3명</button>
+            <button type="button" class="seg-btn" data-n="4" role="radio">4명</button>
           </div>
+          <p class="muted">바닥에 사람 수만큼 자리가 생겨요. 아이 자리를 누르면 그 자리 풍선은 천천히 떨어지고, 바닥에 닿아도 통! 튀어 올라요.</p>
+          <div class="seats" id="seats"></div>
           <div class="row">
             <button type="button" class="btn" data-back>뒤로</button>
-            <button type="button" class="btn btn-primary btn-big" id="btn-camon">카메라 켜기</button>
+            <button type="button" class="btn btn-primary btn-big" id="btn-camon">다음</button>
           </div>
           <p class="privacy">🔒 카메라 화면은 이 기기 안에서만 쓰고, 어디에도 저장하거나 보내지 않아요</p>
         </div>
@@ -84,21 +79,19 @@
       <section id="scr-phone" class="screen dim">
         <div class="card center-card">
           <h2>누가 해요?</h2>
-          <div class="setup-cols">
-            <div class="setup-side">
-              <div class="seg seg-col" id="kid-row" role="radiogroup" aria-label="난이도">
-                <button type="button" class="seg-btn" data-kid="0" role="radio"><b>일반</b><small>하트 세 개, 다 떨어지면 끝</small></button>
-                <button type="button" class="seg-btn" data-kid="1" role="radio"><b>아기</b><small>천천히 떨어지고, 바닥에 닿아도 통!</small></button>
-              </div>
-            </div>
-            <div id="stage-pick-phone"></div>
+          <div class="seg seg-col" id="kid-row" role="radiogroup" aria-label="난이도">
+            <button type="button" class="seg-btn" data-kid="0" role="radio"><b>일반</b><small>하트 세 개, 다 떨어지면 끝</small></button>
+            <button type="button" class="seg-btn" data-kid="1" role="radio"><b>아기</b><small>천천히 떨어지고, 바닥에 닿아도 통!</small></button>
           </div>
           <div class="row">
             <button type="button" class="btn" data-back>뒤로</button>
-            <button type="button" class="btn btn-primary btn-big" id="btn-phone-go">시작!</button>
+            <button type="button" class="btn btn-primary btn-big" id="btn-phone-go">다음</button>
           </div>
         </div>
       </section>
+
+      <!-- 시작 배경 고르기 (js/bg-pick.js 가 채움) -->
+      <section id="scr-place" class="screen"></section>
 
       <!-- 카메라 준비 -->
       <section id="scr-lobby" class="screen passthrough">
