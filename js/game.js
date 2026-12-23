@@ -70,8 +70,8 @@ export class Game {
   }
 
   // ───────── 판 준비 ─────────
-  // setup: { input: 'camera'|'touch', zones: [{ kid }] }
-  setup({ input, zones }) {
+  // setup: { input: 'camera'|'touch', zones: [{ kid }], place: 어느 장소에서 시작할지 (배경만 다름) }
+  setup({ input, zones, place = 0 }) {
     this.input = input;
     this.zones = zones.length ? zones : [{ kid: false }];
     this.allKid = this.zones.every((z) => z.kid);
@@ -87,7 +87,7 @@ export class Game {
     this.banner = null; this.warn = null;
     this.colorIdx = 0;
     this.playMs = 0;
-    this.stage = 0; this.prevStage = 0; this.stageT = 9;
+    this.place = place; this.stage = this.prevStage = place; this.stageT = 9;
     this.poofs = [];
   }
 
@@ -196,7 +196,7 @@ export class Game {
       sfx.level();
     }
     if (canGrow || canAdd) this.speed = Math.min(RULES.speedMax, this.speed * 1.02);
-    const st = stageAt(n);
+    const st = (stageAt(n) + this.place) % STAGES.length;
     if (st !== this.stage) { this.prevStage = this.stage; this.stage = st; this.stageT = 0; msg += ` ${STAGES[st].name}에 왔어요!`; say += ` ${STAGES[st].name}에 왔어요!`; }
     this.banner = { big: `${n}번!`, small: msg, t: 0 };
     this.flash = 0.35;

@@ -1,10 +1,11 @@
 // 퐁퐁! 풍선 띄우기 — 화면 흐름 (첫 화면 → 사람 수 → 카메라 준비 → 3·2·1 → 놀기 → 결과)
-import { Game } from './game.js';
+import { Game, STAGES } from './game.js';
 import { Camera } from './camera.js';
 import { unlockAudio, sound, sfx } from './audio.js';
 import { speech } from './speech.js';
 import * as fs from './fullscreen.js';
-import { loadArt } from './sprites.js';
+import { ART, loadArt } from './sprites.js';
+import { bgPicker } from './bg-pick.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -52,6 +53,19 @@ $('#btn-settings').addEventListener('click', () => { back = screen; renderSettin
 for (const b of $$('[data-close]')) b.addEventListener('click', () => show(back));
 for (const b of $$('[data-back]')) b.addEventListener('click', () => show('title'));
 
+// ───────── 어느 배경부터 할지 (사람 수·난이도를 정한 다음) ─────────
+let place = 0;
+const places = bgPicker($('#scr-place'), STAGES.map((s, i) => ({
+  name: s.name, img: `assets/bg/${s.key}.webp`, thumb: `assets/bg/thumb/${s.key}.webp`,
+  pics: () => [0, 1, 2].map((k) => ART.balloons?.[(i + k) % 5]?.cv).filter(Boolean),
+})), {
+  title: '어느 배경부터 할까요?', note: '배경만 달라요. 스무 번 칠 때마다 다음 배경으로 가요',
+  onPick: (i) => { place = i; places.render(i); },
+  onBack: () => { places.stop(); show(mode === 'camera' ? 'setup' : 'phone'); },
+  onGo: () => { places.stop(); if (mode === 'camera') startCamera(); else startPhone(); },
+});
+function openPlace() { show('place'); places.render(place, true); }
+
 // ───────── 카메라: 몇 명 + 아이 자리 ─────────
 function renderSetup() {
   for (const b of $$('#count-row .seg-btn')) b.setAttribute('aria-checked', String(+b.dataset.n === people));
@@ -70,9 +84,10 @@ function renderSetup() {
 }
 for (const b of $$('#count-row .seg-btn')) b.addEventListener('click', () => { people = +b.dataset.n; store.set('people', people); renderSetup(); });
 
-$('#btn-camon').addEventListener('click', async () => {
+$('#btn-camon').addEventListener('click', openPlace);
+async function startCamera() {
   const zones = seats.slice(0, people).map((kid) => ({ kid }));
-  game.setup({ input: 'camera', zones });
+  game.setup({ input: 'camera', zones, place });
   show('lobby');
   setLobbyMsg('카메라 켜는 중…');
   try {
@@ -86,7 +101,7 @@ $('#btn-camon').addEventListener('click', async () => {
     camera.stop();
     show('setup');
   }
-});
+}
 
 function setLobbyMsg(t) {
   if (screen !== 'lobby') return;
@@ -103,10 +118,11 @@ function renderPhone() {
   for (const b of $$('#kid-row .seg-btn')) b.setAttribute('aria-checked', String((b.dataset.kid === '1') === phoneKid));
 }
 for (const b of $$('#kid-row .seg-btn')) b.addEventListener('click', () => { phoneKid = b.dataset.kid === '1'; store.set('phoneKid', phoneKid); renderPhone(); });
-$('#btn-phone-go').addEventListener('click', () => {
-  game.setup({ input: 'touch', zones: [{ kid: phoneKid }] });
+$('#btn-phone-go').addEventListener('click', openPlace);
+function startPhone() {
+  game.setup({ input: 'touch', zones: [{ kid: phoneKid }], place });
   startPlay();
-});
+}
 
 // ───────── 놀기 ─────────
 function startPlay() {
@@ -150,8 +166,8 @@ function finish(st) {
 }
 
 $('#btn-again').addEventListener('click', () => {
-  if (game.input === 'camera') { game.setup({ input: 'camera', zones: game.zones }); show('lobby'); game.lobby(); setLobbyMsg(''); }
-  else { game.setup({ input: 'touch', zones: game.zones }); startPlay(); }
+  if (game.input === 'camera') { game.setup({ input: 'camera', zones: game.zones, place }); show('lobby'); game.lobby(); setLobbyMsg(''); }
+  else { game.setup({ input: 'touch', zones: game.zones, place }); startPlay(); }
 });
 $('#btn-home').addEventListener('click', () => toTitle());
 

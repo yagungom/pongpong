@@ -16,6 +16,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="css/bg-pick.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/fx.css">
   <script type="module" src="js/main.js"></script>
@@ -68,7 +69,7 @@
           <div class="seats" id="seats"></div>
           <div class="row">
             <button type="button" class="btn" data-back>뒤로</button>
-            <button type="button" class="btn btn-primary btn-big" id="btn-camon">카메라 켜기</button>
+            <button type="button" class="btn btn-primary btn-big" id="btn-camon">다음</button>
           </div>
           <p class="privacy">🔒 카메라 화면은 이 기기 안에서만 쓰고, 어디에도 저장하거나 보내지 않아요</p>
         </div>
@@ -84,10 +85,13 @@
           </div>
           <div class="row">
             <button type="button" class="btn" data-back>뒤로</button>
-            <button type="button" class="btn btn-primary btn-big" id="btn-phone-go">시작!</button>
+            <button type="button" class="btn btn-primary btn-big" id="btn-phone-go">다음</button>
           </div>
         </div>
       </section>
+
+      <!-- 시작 배경 고르기 (js/bg-pick.js 가 채움) -->
+      <section id="scr-place" class="screen"></section>
 
       <!-- 카메라 준비 -->
       <section id="scr-lobby" class="screen passthrough">
