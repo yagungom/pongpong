@@ -3,6 +3,7 @@ import { Game, STAGES } from './game.js';
 import { Camera } from './camera.js';
 import { unlockAudio, sound, sfx } from './audio.js';
 import { speech } from './speech.js';
+import { LINES } from './lines.js';
 import * as fs from './fullscreen.js';
 import { ART, loadArt } from './sprites.js';
 import { bgPicker } from './bg-pick.js';
@@ -152,15 +153,10 @@ function finish(st) {
   $('#r-best').textContent = `${Math.max(prev, st.hits)}번`;
   const m = Math.floor(st.seconds / 60), s = st.seconds % 60;
   $('#r-time').textContent = m ? `${m}분 ${s}초` : `${s}초`;
-  let msg;
-  if (isBest && prev > 0) msg = '새 기록이에요!';
-  else if (st.hits >= 50) msg = '풍선 띄우기 달인 가족!';
-  else if (st.hits >= 30) msg = '와, 정말 잘 지켰어요!';
-  else if (st.hits >= 10) msg = '손발이 척척 맞아요!';
-  else msg = '다음엔 더 높이 퐁퐁!';
-  $('#r-msg').textContent = msg;
+  const line = isBest && prev > 0 ? 'end-best' : st.hits >= 50 ? 'end-50' : st.hits >= 30 ? 'end-30' : st.hits >= 10 ? 'end-10' : 'end-0';
+  $('#r-msg').textContent = LINES[line];
   show('result');
-  speech.say(`${st.hits}번! ${msg}`, { force: true });
+  speech.say(line, { force: true });
   if (isBest) sfx.cheer();
   releaseWake();
 }
