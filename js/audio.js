@@ -26,6 +26,33 @@ function tone({ f0, f1 = f0, dur = 0.15, type = 'sine', vol = 0.4, at = 0, attac
   o.start(t); o.stop(t + dur + 0.02);
 }
 
+// 녹음 목소리: 받아서 풀어 둔 소리를 이어서 틂. 못 틀면 null (그때는 기기 음성으로)
+const clips = new Map();
+export function loadClip(url) {
+  if (!ctx) return null;
+  if (!clips.has(url)) {
+    const p = fetch(url).then((r) => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b));
+    p.catch(() => clips.delete(url));
+    clips.set(url, p);
+  }
+  return clips.get(url);
+}
+export async function playClips(urls, stillWanted) {
+  if (!ctx) return null;
+  try {
+    const bufs = await Promise.all(urls.map(loadClip));
+    if (!stillWanted()) return null;
+    let t = ctx.currentTime;
+    const nodes = bufs.map((b) => {
+      const s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = b; g.gain.value = 1.4; s.connect(g); g.connect(master);
+      s.start(t); t += b.duration;
+      return s;
+    });
+    return { stop() { for (const s of nodes) s.stop(); } };
+  } catch { return null; }
+}
+
 let noiseBuf = null;
 function noise({ dur = 0.2, vol = 0.4, at = 0, freq = 1200, q = 0.8, type = 'bandpass' }) {
   if (!ctx || !sound.on) return;

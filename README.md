@@ -18,7 +18,7 @@
 
 - 정적 사이트(빌드 없음). 몸 인식은 MediaPipe Pose Landmarker lite (최대 4명)를 이 저장소에 같이 넣어 Web Worker 에서 돌려요 (외부 서버 없음).
 - 카메라 영상은 기기 안에서만 쓰고 저장·전송하지 않아요. 최고 기록만 이 기기(localStorage)에 남아요.
-- 효과음은 Web Audio 로 합성, 말소리는 기기 음성(Web Speech).
+- 효과음은 Web Audio 로 합성, 말소리는 `assets/voice/` 의 녹음(타입캐스트 AI 음성), 없으면 기기 음성(Web Speech). 문장은 `js/lines.js`.
 - 그림은 지금 코드 그림 → `docs/PROMPTS.md` 의 10장을 ChatGPT·Codex가 그려 넣으면 자동 적용 (`docs/CODEX.md`).
 - 시험: 주소 뒤에 `?fake=1` 을 붙이면 카메라 없이 가짜 사람 둘이 손을 흔들어요.
 

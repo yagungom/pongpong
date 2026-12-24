@@ -4,6 +4,7 @@
 //  아이 자리(아기 모드)에서는 풍선이 천천히 떨어지고, 바닥에 닿아도 통! 튀어 올라요
 import { sfx } from './audio.js';
 import { speech } from './speech.js';
+import { LINES } from './lines.js';
 import { ART } from './sprites.js';
 
 export const COLORS = [
@@ -184,24 +185,24 @@ export class Game {
       const nb = this._newBalloon(from.x, from.y, { vx: -from.vx || this.H * 0.25, vy: from.vy * 0.9 });
       nb.r = from.r; nb.sq = 0.3;
       this.balloons.push(nb);
-      msg = '풍선이 하나 더!'; say = `${n}번! 풍선이 하나 더!`;
+      msg = '풍선이 하나 더!'; say = ['more'];
       sfx.level();
     } else if (canGrow) {
       this.size *= RULES.growBy;
-      msg = '풍선이 커져요!'; say = `${n}번! 풍선이 커져요!`;
+      msg = '풍선이 커져요!'; say = ['grow'];
       sfx.grow();
     } else {
       this.speed = Math.min(RULES.speedMax, this.speed * RULES.speedBy);
-      msg = '조금 빨라져요!'; say = `${n}번! 조금 빨라져요!`;
+      msg = '조금 빨라져요!'; say = ['fast'];
       sfx.level();
     }
     if (canGrow || canAdd) this.speed = Math.min(RULES.speedMax, this.speed * 1.02);
     const st = (stageAt(n) + this.place) % STAGES.length;
-    if (st !== this.stage) { this.prevStage = this.stage; this.stage = st; this.stageT = 0; msg += ` ${STAGES[st].name}에 왔어요!`; say += ` ${STAGES[st].name}에 왔어요!`; }
+    if (st !== this.stage) { this.prevStage = this.stage; this.stage = st; this.stageT = 0; msg += ` ${STAGES[st].name}에 왔어요!`; say.push(`stage-${STAGES[st].key}`); }
     this.banner = { big: `${n}번!`, small: msg, t: 0 };
     this.flash = 0.35;
     for (let i = 0; i < 70; i++) this.confetti.push(this._confetto());
-    speech.say(say, { force: true });
+    speech.say([...(LINES[`n${n}`] ? [`n${n}`] : []), ...say], { force: true });   // 백 번이 넘으면 횟수는 화면으로만
     this.onEvent('milestone', { hits: n, msg });
   }
 
@@ -225,12 +226,12 @@ export class Game {
     this.onEvent('drop', { lives: this.lives });
     if (this.lives <= 0) {
       this.state = 'over'; this.overT = 0;
-      speech.say('아이고, 다 떨어졌어요!', { force: true });
+      speech.say('over', { force: true });
       sfx.end();
       setTimeout(() => this.onEvent('over', this.stats()), 1600);
       return;
     }
-    speech.say(this.lives === 1 ? '이제 하나 남았어요!' : '괜찮아, 다시!', { force: true });
+    speech.say(this.lives === 1 ? 'last' : 'again', { force: true });
     setTimeout(() => {
       if (this.state !== 'play') return;
       const i = this.balloons.indexOf(b);
@@ -326,7 +327,7 @@ export class Game {
           if (this.t - this._warnAt > 5) {
             this._warnAt = this.t;
             this.warn = { t: 0, x: (a.cx + b.cx) / 2 };
-            speech.say('옆 사람과 한 걸음 떨어져요');
+            speech.say('apart');
           }
         }
       }
@@ -354,7 +355,7 @@ export class Game {
     if (this.state === 'count') {
       this.countT += dt;
       const n = Math.floor(this.countT);
-      if (n !== this._lastBeep && n <= 3) { this._lastBeep = n; sfx.beep(n === 3); if (n < 3) speech.say(['셋', '둘', '하나'][n], { force: true, rate: 1.2 }); else speech.say('퐁!', { force: true }); }
+      if (n !== this._lastBeep && n <= 3) { this._lastBeep = n; sfx.beep(n === 3); speech.say(['c3', 'c2', 'c1', 'go'][n], { force: true }); }
       if (this.countT >= 3.3) {
         this.state = 'play';
         const b = this.balloons[0]; b.held = false; b.vy = -H * 0.35; b.vx = rand(-1, 1) * H * 0.1;
@@ -408,7 +409,7 @@ export class Game {
       b.danger = !b.held && b.vy > 0 && b.y > fl - H * 0.2 && !kid;
       if (b.danger && !b.warned && (this.state === 'play')) {
         b.warned = true; sfx.warn();
-        speech.say('떨어진다!');
+        speech.say('falling');
       }
       if (b.y >= fl) {
         if (kid || this.state !== 'play') {
