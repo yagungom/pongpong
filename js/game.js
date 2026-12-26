@@ -519,20 +519,14 @@ export class Game {
   _drawBack(g) {
     const W = this.W, H = this.H;
     const cam = this.camera;
-    const video = this.input === 'camera' && cam?.ready && !cam.fake && this.showVideo && cam.video.videoWidth;
     // 장소가 바뀌면 1초 동안 스르르 바뀜
     const cur = this.stage || 0, prev = this.prevStage || 0, fade = Math.min(1, (this.stageT ?? 9) / 1.2);
     if (fade < 1 && prev !== cur) { this._drawPlace(g, prev); g.save(); g.globalAlpha = fade; this._drawPlace(g, cur); g.restore(); }
     else this._drawPlace(g, cur);
-    if (video) {
-      // 내 모습: 카메라 화면을 거울처럼, 하늘빛을 살짝 덮어 풍선이 잘 보이게
+    // 내 모습: 방은 지우고 사람만 오려서 거울처럼 배경 앞에 세움
+    if (this.input === 'camera' && cam?.ready && !cam.fake && this.showVideo) {
       const vr = this._videoRect();
-      g.save();
-      g.globalAlpha = 0.82;
-      if (cam.mirror) { g.translate(W, 0); g.scale(-1, 1); g.drawImage(cam.video, W - vr.x - vr.w, vr.y, vr.w, vr.h); }
-      else g.drawImage(cam.video, vr.x, vr.y, vr.w, vr.h);
-      g.restore();
-      g.fillStyle = 'rgba(150,215,255,0.22)'; g.fillRect(0, 0, W, H);
+      cam.cutout.draw(g, vr.x, vr.y, vr.w, vr.h, cam.mirror);
     }
   }
 
