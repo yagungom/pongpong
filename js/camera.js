@@ -1,5 +1,6 @@
-// 카메라 + 몸 인식. 사람마다 관절 33개(0~1 비율)를 계속 넘겨줌
+// 카메라 + 몸 인식. 사람마다 관절 33개(0~1 비율)와 방을 지우고 오려 낸 사람 그림(cutout)을 넘겨줌
 // 개인정보: 카메라 영상은 이 기기의 메모리 안에서만 처리되고, 저장·전송되지 않습니다.
+import { Cutout } from './cutout.js';
 
 const abs = (p) => new URL(p, document.baseURI).href;
 const CFG = {
@@ -8,7 +9,8 @@ const CFG = {
   model: abs('models/pose_landmarker_lite.task'),
   maxPeople: 4,
 };
-const FW = 640, FH = 360; // 인식에 보내는 프레임 크기 (16:9)
+const FW = 640;  // 인식에 보내는 그림의 긴 쪽
+const SHOW = 960; // 화면에 보여 줄 사람 그림의 긴 쪽
 
 export class Camera {
   constructor({ onStatus } = {}) {
@@ -17,6 +19,7 @@ export class Camera {
     this.video.muted = true; this.video.playsInline = true; this.video.setAttribute('playsinline', '');
     this.people = [];       // 최근 결과: Float32Array(99) 목록
     this.peopleAt = 0;      // 결과가 들어온 시각
+    this.cutout = new Cutout();
     this.fps = 0;
     this.on = false; this.ready = false;
     this.facing = localStorage.getItem('pong.facing') || 'user';
@@ -58,7 +61,9 @@ export class Camera {
           this.busy = false;
           const now = performance.now();
           if (this.peopleAt) this.fps = this.fps * 0.85 + (1000 / Math.max(1, now - this.peopleAt)) * 0.15;
+          if (!this.on) { m.mask?.close(); return; } // 끈 뒤에 늦게 온 결과
           this.people = m.people; this.peopleAt = now;
+          this.cutout.apply(m.mask);
         }
       };
       this.worker.onerror = (e) => reject(e);
@@ -72,7 +77,9 @@ export class Camera {
     if (!this.busy && this.worker && v.readyState >= 2 && v.videoWidth) {
       this.busy = true;
       try {
-        const bitmap = await createImageBitmap(v, { resizeWidth: FW, resizeHeight: Math.round(FW / this.aspect), resizeQuality: 'low' });
+        const vw = v.videoWidth, vh = v.videoHeight, long = Math.max(vw, vh), k = Math.min(1, SHOW / long), q = Math.min(1, FW / long);
+        const frame = this.cutout.hold(Math.round(vw * k), Math.round(vh * k), (c, w, h) => c.drawImage(v, 0, 0, w, h));
+        const bitmap = await createImageBitmap(frame, { resizeWidth: Math.round(vw * q), resizeHeight: Math.round(vh * q), resizeQuality: 'low' });
         this.worker.postMessage({ type: 'frame', bitmap, t: performance.now() }, [bitmap]);
       } catch { this.busy = false; }
     }
@@ -84,7 +91,7 @@ export class Camera {
     clearInterval(this._fakeTimer);
     if (this.stream) { this.stream.getTracks().forEach((t) => t.stop()); this.stream = null; }
     this.video.srcObject = null;
-    this.people = [];
+    this.people = []; this.cutout.clear();
   }
 
   async flip() {
