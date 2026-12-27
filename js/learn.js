@@ -30,7 +30,7 @@ export function startLearn(G, opts) {
   };
   const common = { side: 'R', tick: count, finger, kid: touch ? null : kid, prop: touch ? null : prop, loop: 1.7, help: () => { n = CHAIN; } };
   const coach = G.coach = new Coach({ ...opts, key: KEY, input: G.input, here: () => touch || (G.bodies || []).length > 0, steps: [
-    { ...common, id: 'hit', say: touch ? '풍선을 톡 눌러요!' : '손으로 풍선을 쳐 올려요!', enter: drop(touch ? 0.35 : 0.25), done: () => n >= 1 },
+    { ...common, id: touch ? 'hit-touch' : 'hit', say: touch ? '풍선을 톡 눌러요!' : '손으로 풍선을 쳐 올려요!', enter: drop(touch ? 0.35 : 0.25), done: () => n >= 1 },
     { ...common, id: 'chain', say: '떨어지기 전에 세 번 쳐요!', enter: () => { n = 0; last = ball.hitAt; }, done: () => n >= CHAIN },
   ] });
   return coach;
