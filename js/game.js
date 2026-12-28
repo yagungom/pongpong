@@ -6,6 +6,7 @@ import { sfx } from './audio.js';
 import { speech } from './speech.js';
 import { LINES } from './lines.js';
 import { ART } from './sprites.js';
+import { Juice } from './juice.js';
 
 export const COLORS = [
   { body: '#ff4b4b', dark: '#c81e2b', name: '빨강' },
@@ -50,6 +51,7 @@ export class Game {
     this.hands = new Map();
     this.clouds = Array.from({ length: 6 }, (_, i) => ({ x: Math.random(), y: rand(0.08, 0.5), s: rand(0.7, 1.4), v: rand(0.006, 0.014) * (i % 2 ? 1 : 0.7) }));
     this.shake = 0; this.flash = 0;
+    this.juice = new Juice(); // 치는 순간 손맛 (js/juice.js)
     this.banner = null;
     this.warn = null; this._warnAt = 0;
     this.resize();
@@ -155,12 +157,10 @@ export class Game {
     b.vx = clamp(b.vx * 0.3 + off * H * 0.32 + hvx * 0.22 + rand(-1, 1) * H * 0.03, -H * 0.6, H * 0.6);
     b.sq = 0.28; b.sqv = 0; b.happy = 0.45; b.danger = false; b.warned = false;
     b.tilt = clamp(-off * 0.5, -0.5, 0.5);
-    this.rings.push({ x: fx, y: fy, t: 0, c: b.c.body });
-    for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + rand(-1.3, 1.3);
-      const s = rand(0.25, 0.6) * H;
-      this.parts.push({ x: fx, y: fy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.4, 0.7), t: 0, kind: 'star', c: i % 3 ? '#fff6b0' : b.c.body, s: rand(0.6, 1.2) });
-    }
+    // 연달아 칠수록 조금씩 더 크게 터짐
+    this.juice.hit(fx, fy, { c: b.c.body, p: 0.45 + Math.min(this.combo, 20) * 0.02, dir: -Math.PI / 2, k: 0.55 });
+    sfx.pow(0.25);
+    if (this.input === 'touch') this.juice.buzz(10);
     if (b.practice) { sfx.pong(this.combo++ % 8, this.size); return true; }
     if (this.state !== 'play') return true;
     this.hits++; this.combo++;
@@ -168,7 +168,7 @@ export class Game {
     sfx.pong(this.hits - 1, this.size);
     this.countPop = 1;
     const words = ['퐁!', '퐁!', '통!', '좋아!', '퐁!', '높이!'];
-    this.texts.push({ x: b.x + rand(-20, 20), y: Math.max(this.H * 0.2, b.y - b.r * 1.3), t: 0, s: words[this.hits % words.length], c: b.c.dark, size: 0.05 });
+    this.juice.word(words[this.hits % words.length], b.x + (this.hits % 2 ? 1 : -1) * b.r * 1.7, Math.max(this.H * 0.2, b.y - b.r * 0.6), { c: b.c.body, size: 8.5, life: 0.7 });
     this.onEvent('hit', { hits: this.hits });
     if (this.hits % RULES.every === 0) this._milestone(b);
     return true;
@@ -200,7 +200,8 @@ export class Game {
     const st = (stageAt(n) + this.place) % STAGES.length;
     if (st !== this.stage) { this.prevStage = this.stage; this.stage = st; this.stageT = 0; msg += ` ${STAGES[st].name}에 왔어요!`; say.push(`stage-${STAGES[st].key}`); }
     this.banner = { big: `${n}번!`, small: msg, t: 0 };
-    this.flash = 0.35;
+    this.flash = 0.25;
+    this.juice.wave(from.x, from.y, { r: from.r, n: 3 }); this.juice.kick(0.7, Math.PI / 2);
     for (let i = 0; i < 70; i++) this.confetti.push(this._confetto());
     speech.say([...(LINES[`n${n}`] ? [`n${n}`] : []), ...say], { force: true });   // 백 번이 넘으면 횟수는 화면으로만
     this.onEvent('milestone', { hits: n, msg });
@@ -221,7 +222,8 @@ export class Game {
       const a = rand(0, 6.28), s = rand(0.2, 0.55) * this.H;
       this.parts.push({ x: b.x, y: b.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - this.H * 0.2, life: rand(0.5, 0.9), t: 0, kind: 'shard', c: b.c.body, s: rand(0.6, 1.3), r: rand(0, 6) });
     }
-    this.texts.push({ x: b.x, y: this.floorY - b.r * 1.6, t: 0, s: '펑!', c: '#333', size: 0.08 });
+    this.juice.hit(b.x, b.y, { c: b.c.body, p: 0.9, word: '펑!', pow: false, dy: -b.r * 1.2 }); sfx.pow(0.8);
+    if (this.input === 'touch') this.juice.buzz(35);
     (this.poofs ||= []).push({ x: b.x, y: b.y, r: b.r, t: 0 });
     this.onEvent('drop', { lives: this.lives });
     if (this.lives <= 0) {
@@ -348,6 +350,7 @@ export class Game {
 
   _update(dt) {
     if (dt <= 0) return;
+    this.juice.update(dt);
     const H = this.H, W = this.W;
     for (const c of this.clouds) { c.x += c.v * dt; if (c.x > 1.2) c.x = -0.2; }
     this._updateHands(dt);
@@ -484,6 +487,7 @@ export class Game {
   _draw() {
     const g = this.cx, W = this.W, H = this.H;
     g.save();
+    this.juice.fit(W, H); this.juice.push(g);
     if (this.shake > 0) g.translate(rand(-1, 1) * this.shake * 14, rand(-1, 1) * this.shake * 10);
     this._drawBack(g);
     this._drawFloor(g);
@@ -512,6 +516,7 @@ export class Game {
       g.fillRect(-c.w / 2, -c.w / 4 * Math.abs(Math.cos(c.t * 6)), c.w, c.w / 2 * Math.abs(Math.cos(c.t * 6)) + 1);
       g.restore();
     }
+    this.juice.draw(g);
     g.restore();
     this._drawHud(g);
     if (this.flash > 0) { g.fillStyle = `rgba(255,255,255,${this.flash * 1.2})`; g.fillRect(0, 0, W, H); }
