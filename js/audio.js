@@ -72,6 +72,11 @@ function noise({ dur = 0.2, vol = 0.4, at = 0, freq = 1200, q = 0.8, type = 'ban
 }
 
 export const sfx = {
+  // 손맛: 낮은 '퍽' 위에 짧은 '착' (p = 세기 0~1). 다른 소리와 겹쳐서 맞는 느낌을 더함
+  pow(p = 0.5) {
+    tone({ f0: 150 + p * 50, f1: 55, dur: 0.1 + p * 0.06, type: 'sine', vol: 0.2 + p * 0.25 });
+    noise({ dur: 0.05, vol: 0.1 + p * 0.14, freq: 3000, q: 1 });
+  },
   // 풍선 치기: 친 횟수가 늘수록 음이 조금씩 올라감 (도레미 반복)
   pong(n = 0, big = 1) {
     const scale = [523, 587, 659, 698, 784, 880, 988, 1047];
