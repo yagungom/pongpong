@@ -248,7 +248,7 @@ export class Game {
   // ───────── 입력: 폰 톡 ─────────
   _tap(e) {
     if (this.paused) return;
-    if (!['play', 'lobby', 'attract'].includes(this.state)) return;
+    if (!['play', 'lobby', 'attract', 'learn'].includes(this.state)) return;
     const r = this.cv.getBoundingClientRect();
     const x = e.clientX - r.left, y = e.clientY - r.top;
     let best = null, bd = Infinity;
@@ -351,6 +351,7 @@ export class Game {
     const H = this.H, W = this.W;
     for (const c of this.clouds) { c.x += c.v * dt; if (c.x > 1.2) c.x = -0.2; }
     this._updateHands(dt);
+    if (this.state === 'learn') this.coach.update(dt); // 따라 하기 (js/learn.js)
 
     if (this.state === 'count') {
       this.countT += dt;

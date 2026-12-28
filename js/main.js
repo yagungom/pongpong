@@ -5,6 +5,8 @@ import { unlockAudio, sound, sfx } from './audio.js';
 import { speech } from './speech.js';
 import { LINES } from './lines.js';
 import * as fs from './fullscreen.js';
+import { wantsPractice, askPractice } from './coach.js';
+import { startLearn, KEY as LEARN } from './learn.js';
 import { ART, loadArt } from './sprites.js';
 import { bgPicker } from './bg-pick.js';
 
@@ -51,6 +53,7 @@ $('#btn-cam').addEventListener('click', () => { mode = 'camera'; renderSetup(); 
 $('#btn-phone').addEventListener('click', () => { mode = 'touch'; renderPhone(); show('phone'); });
 $('#btn-help').addEventListener('click', () => { back = screen; show('help'); });
 $('#btn-settings').addEventListener('click', () => { back = screen; renderSettings(); show('settings'); });
+$('#btn-practice').addEventListener('click', () => { askPractice(); toTitle(); toast('카메라나 폰을 고르면 따라 하기부터 시작해요'); });
 for (const b of $$('[data-close]')) b.addEventListener('click', () => show(back));
 for (const b of $$('[data-back]')) b.addEventListener('click', () => show('title'));
 
@@ -126,7 +129,13 @@ function startPhone() {
 }
 
 // ───────── 놀기 ─────────
-function startPlay() {
+// 처음이면 따라 하기부터 (카메라와 폰은 따로 기억)
+function startPlay(learned = false) {
+  if (!learned && wantsPractice(LEARN, game.input)) {
+    show('learn'); requestWake();
+    startLearn(game, { host: $('#ui'), mute: () => !speech.on, onDone: () => startPlay(true) });
+    return;
+  }
   show('play');
   game.countdown();
   requestWake();
